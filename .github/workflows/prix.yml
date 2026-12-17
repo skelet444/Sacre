@@ -1,7 +1,7 @@
 name: Prix GG.deals
 on:
   schedule:
-    - cron: '17 */2 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,14 +12,17 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: node prix.js
-        env:
+      - env:
           GGDEALS_KEY: ${{ secrets.GGDEALS_KEY }}
-      - run: |
-          cd sortie
-          git init -q -b prix
-          git config user.name robot
-          git config user.email robot@users.noreply.github.com
-          git add .
-          git commit -qm "Prix du jour"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" prix
+          DEPOT: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: |
+          publier() {
+            rm -rf sortie/.git
+            git -C sortie init -q -b prix
+            git -C sortie add .
+            git -C sortie -c user.name=robot -c user.email=robot@users.noreply.github.com commit -qm "Prix du jour"
+            git -C sortie push -qf "$DEPOT" prix
+          }
+          if node prix.js vite; then publier; fi
+          node prix.js
+          publier
