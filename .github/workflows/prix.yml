@@ -1,0 +1,25 @@
+name: Prix GG.deals
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: prix
+jobs:
+  prix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: node prix.js
+        env:
+          GGDEALS_KEY: ${{ secrets.GGDEALS_KEY }}
+      - run: |
+          cd sortie
+          git init -q -b prix
+          git config user.name robot
+          git config user.email robot@users.noreply.github.com
+          git add .
+          git commit -qm "Prix du jour"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" prix
